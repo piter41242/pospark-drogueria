@@ -7,149 +7,35 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
 
 <style>
     /* Estilos específicos para el POS */
-    .pos-container {
-        display: flex;
-        gap: 20px;
-        height: calc(100vh - 120px);
-    }
+    .pos-container { display: flex; gap: 20px; height: calc(100vh - 120px); }
+    .pos-left { flex: 6; display: flex; flex-direction: column; }
+    .pos-right { flex: 4; display: flex; flex-direction: column; }
+    
+    .buscador-pos { position: relative; margin-bottom: 15px; }
+    .buscador-pos input { font-size: 1.2rem; padding: 15px 15px 15px 45px; border-radius: 12px; border: 2px solid #3b82f6; }
+    .buscador-pos i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: #3b82f6; }
+    
+    .lista-resultados { position: absolute; width: 100%; background: white; border-radius: 0 0 12px 12px; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); z-index: 1000; max-height: 300px; overflow-y: auto; display: none; }
+    .item-resultado { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .item-resultado:hover { background: #f8fafc; }
+    
+    .tabla-carrito { flex-grow: 1; overflow-y: auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); }
+    .tabla-carrito table { width: 100%; }
+    .tabla-carrito th { position: sticky; top: 0; background: #334155; color: white; padding: 15px; z-index: 10; text-align: center; }
+    .tabla-carrito th:nth-child(1) { text-align: left; }
+    .tabla-carrito td { padding: 12px 15px; border-bottom: 1px solid #eee; text-align: center; vertical-align: middle; }
+    .tabla-carrito td:nth-child(1) { text-align: left; }
 
-    .pos-left {
-        flex: 6;
-        display: flex;
-        flex-direction: column;
-    }
+    .fila-carrito { cursor: pointer; transition: background-color 0.2s; }
+    .fila-carrito:hover { background-color: #f8fafc; }
+    .fila-seleccionada { background-color: #e0f2fe !important; border-left: 4px solid #3b82f6; }
 
-    .pos-right {
-        flex: 4;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .buscador-pos {
-        position: relative;
-        margin-bottom: 15px;
-    }
-
-    .buscador-pos input {
-        font-size: 1.2rem;
-        padding: 15px 15px 15px 45px;
-        border-radius: 12px;
-        border: 2px solid #3b82f6;
-    }
-
-    .buscador-pos i {
-        position: absolute;
-        left: 15px;
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 1.3rem;
-        color: #3b82f6;
-    }
-
-    .lista-resultados {
-        position: absolute;
-        width: 100%;
-        background: white;
-        border-radius: 0 0 12px 12px;
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-        z-index: 1000;
-        max-height: 300px;
-        overflow-y: auto;
-        display: none;
-    }
-
-    .item-resultado {
-        padding: 15px;
-        border-bottom: 1px solid #eee;
-        cursor: pointer;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .item-resultado:hover {
-        background: #f8fafc;
-    }
-
-    .tabla-carrito {
-        flex-grow: 1;
-        overflow-y: auto;
-        background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-    }
-
-    .tabla-carrito table {
-        width: 100%;
-    }
-
-    .tabla-carrito th {
-        position: sticky;
-        top: 0;
-        background: #334155;
-        color: white;
-        padding: 15px;
-        z-index: 10;
-        text-align: center;
-    }
-
-    .tabla-carrito th:nth-child(1) {
-        text-align: left;
-    }
-
-    .tabla-carrito td {
-        padding: 12px 15px;
-        border-bottom: 1px solid #eee;
-        text-align: center;
-        vertical-align: middle;
-    }
-
-    .tabla-carrito td:nth-child(1) {
-        text-align: left;
-    }
-
-    /* Estilos para la selección de fila */
-    .fila-carrito {
-        cursor: pointer;
-        transition: background-color 0.2s;
-    }
-
-    .fila-carrito:hover {
-        background-color: #f8fafc;
-    }
-
-    .fila-seleccionada {
-        background-color: #e0f2fe !important;
-        border-left: 4px solid #3b82f6;
-    }
-
-    .totales-card {
-        background: #1e293b;
-        color: white;
-        border-radius: 12px;
-        padding: 20px;
-        margin-top: 15px;
-    }
-
-    .total-row {
-        display: flex;
-        justify-content: space-between;
-        font-size: 1.2rem;
-        margin-bottom: 10px;
-    }
-
-    .total-final {
-        font-size: 2rem;
-        font-weight: 800;
-        color: #10b981;
-        border-top: 1px solid #334155;
-        padding-top: 15px;
-        margin-top: 15px;
-    }
+    .totales-card { background: #1e293b; color: white; border-radius: 12px; padding: 20px; margin-top: 15px; }
+    .total-row { display: flex; justify-content: space-between; font-size: 1.2rem; margin-bottom: 10px; }
+    .total-final { font-size: 2rem; font-weight: 800; color: #10b981; border-top: 1px solid #334155; padding-top: 15px; margin-top: 15px; }
 </style>
 
 <div class="pos-container">
-    <!-- LADO IZQUIERDO: BUSCADOR Y CARRITO -->
     <div class="pos-left">
         <div class="buscador-pos">
             <i class="bi bi-upc-scan"></i>
@@ -206,7 +92,6 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
         </div>
     </div>
 
-    <!-- LADO DERECHO: TOTALES Y COBRO -->
     <div class="pos-right">
         <div class="totales-card h-100 d-flex flex-column">
             <h4 class="mb-4">Resumen de Venta</h4>
@@ -230,9 +115,10 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
             </div>
 
             <div class="mt-auto pt-4">
-                <button class="btn btn-success w-100 py-3 fw-bold fs-4" onclick="abrirModalCobro()" style="border-radius: 12px;">
+                <button class="btn btn-success w-100 py-3 fw-bold fs-4 mb-2" onclick="abrirModalCobro()" style="border-radius: 12px;">
                     <i class="bi bi-cash-coin me-2"></i> COBRAR
                 </button>
+                
                 <button class="btn btn-warning w-100 py-2 fw-bold fs-5" onclick="dejarEnEspera()" style="border-radius: 12px; color: #212529;">
                     <i class="bi bi-hourglass-split me-2"></i> DEJAR EN ESPERA
                 </button>
@@ -247,46 +133,54 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
             <option value="<?php echo $mp['idModopago']; ?>"><?php echo $mp['nombre']; ?></option>
         <?php endforeach; ?>
     `;
+
     const inputBuscador = document.getElementById('pos-buscador');
     const listaResultados = document.getElementById('pos-resultados');
     let productosFiltrados = [];
     let idDetalleSeleccionado = null;
+    let timeoutBusqueda = null;
 
+    // --- SELECCIONAR FILA ---
     function seleccionarFila(elemento, idDetalle) {
         document.querySelectorAll('.fila-carrito').forEach(fila => fila.classList.remove('fila-seleccionada'));
         elemento.classList.add('fila-seleccionada');
         idDetalleSeleccionado = idDetalle;
     }
 
+    // --- BUSCADOR ---
     inputBuscador.addEventListener('input', function() {
         const texto = this.value;
+        clearTimeout(timeoutBusqueda);
+
         if (texto.length < 2) {
             listaResultados.style.display = 'none';
             return;
         }
 
-        fetch(`?controlador=inventario&accion=buscarProductosAjax&dive=l3&q=${encodeURIComponent(texto)}`)
-            .then(r => r.json())
-            .then(productos => {
-                productosFiltrados = productos;
-                listaResultados.innerHTML = '';
-                if (productos.length > 0) {
-                    listaResultados.style.display = 'block';
-                    productos.forEach((prod) => {
-                        const div = document.createElement('div');
-                        div.className = 'item-resultado';
-                        div.innerHTML = `<div><b>${prod.nombre}</b><br><small class="text-muted">${prod.codigo_interno}</small></div><span class="badge bg-primary fs-6">$${new Intl.NumberFormat('es-CO').format(prod.precio)}</span>`;
-                        div.onclick = function() {
-                            agregarAlCarrito(prod.idProducto, 1);
-                        };
-                        listaResultados.appendChild(div);
-                    });
-                } else {
-                    listaResultados.style.display = 'none';
-                }
-            });
+        timeoutBusqueda = setTimeout(() => {
+            fetch(`?controlador=inventario&accion=buscarProductosAjax&dive=l3&q=${encodeURIComponent(texto)}`)
+                .then(r => r.json())
+                .then(productos => {
+                    productosFiltrados = productos;
+                    listaResultados.innerHTML = '';
+                    if (productos.length > 0) {
+                        listaResultados.style.display = 'block';
+                        productos.forEach((prod) => {
+                            const div = document.createElement('div');
+                            div.className = 'item-resultado';
+                            div.innerHTML = `
+                                <div><b>${prod.nombre}</b><br><small class="text-muted">${prod.codigo_interno}</small></div>
+                                <span class="badge bg-primary fs-6">$${new Intl.NumberFormat('es-CO').format(prod.precio)}</span>
+                            `;
+                            div.onclick = function() { agregarAlCarrito(prod.idProducto, 1); };
+                            listaResultados.appendChild(div);
+                        });
+                    } else { listaResultados.style.display = 'none'; }
+                });
+        }, 300);
     });
 
+    // --- ENTER ---
     inputBuscador.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -296,135 +190,112 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
                 fetch(`?controlador=inventario&accion=buscarProductosAjax&dive=l3&q=${encodeURIComponent(this.value.trim())}`)
                     .then(r => r.json())
                     .then(productos => {
-                        if (productos.length > 0) {
-                            agregarAlCarrito(productos[0].idProducto, 1);
-                        } else {
-                            Swal.fire({
-                                type: 'error',
-                                title: 'No encontrado',
-                                text: 'No se encontró ningún producto.',
-                                timer: 1500,
-                                showConfirmButton: false
-                            });
-                        }
+                        if (productos.length > 0) { agregarAlCarrito(productos[0].idProducto, 1); }
+                        else { Swal.fire({type: 'error', title: 'No encontrado', text: 'No se encontró ningún producto.', timer: 1500, showConfirmButton: false}); }
                     });
             }
         }
     });
 
+    // --- AGREGAR AL CARRITO ---
     function agregarAlCarrito(idProducto, cantidad = 1) {
         const formData = new FormData();
         formData.append('idProducto', idProducto);
         formData.append('cantidad', cantidad);
 
-        fetch('?controlador=carrito&accion=agregarAlCarrito&dive=l3', {
-                method: 'POST',
-                body: formData
-            })
-            .then(r => r.json())
-            .then(res => {
-                if (res.status === 'success') {
-                    inputBuscador.value = '';
-                    listaResultados.style.display = 'none';
-                    inputBuscador.focus();
-                    $("#idForm").load(location.href + " #idForm > *");
-                } else {
-                    Swal.fire({
-                        type: 'error',
-                        title: 'Atención',
-                        text: res.msg,
-                        timer: 2000,
-                        showConfirmButton: false
-                    });
-                }
-            });
+        fetch('?controlador=carrito&accion=agregarAlCarrito&dive=l3', { method: 'POST', body: formData })
+        .then(r => r.text())
+        .then(text => {
+            try {
+                const res = JSON.parse(text);
+                if (res.status === 'success') { window.location.reload(); }
+                else { Swal.fire({type: 'error', title: 'Atención', text: res.msg, timer: 2000, showConfirmButton: false}); }
+            } catch (e) { window.location.reload(); } // Si falla PHP, recargamos igual
+        })
+        .catch(() => window.location.reload());
     }
 
+    // --- MODIFICAR CANTIDAD ---
     function modificarCantidad(idDetalle, cambio) {
         const formData = new FormData();
         formData.append('idDetalle', idDetalle);
         formData.append('cambio', cambio);
 
-        fetch('?controlador=carrito&accion=modificarCantidad&dive=l3', {
-                method: 'POST',
-                body: formData
-            })
-            .then(r => r.text())
-            .then(text => {
-                try {
-                    const res = JSON.parse(text);
-                    if (res.status === 'success') {
-                        $("#idForm").load(location.href + " #idForm > *", function() {
-                            const fila = document.getElementById('fila-det-' + idDetalle);
-                            if (fila) {
-                                fila.classList.add('fila-seleccionada');
-                                idDetalleSeleccionado = idDetalle;
-                            }
-                        });
-                    } else {
-                        Swal.fire({
-                            type: 'error',
-                            title: 'Atención',
-                            text: res.msg,
-                            timer: 1500,
-                            showConfirmButton: false
-                        });
-                    }
-                } catch (e) {
-                    console.error("Error de PHP:", text);
-                }
-            });
+        fetch('?controlador=carrito&accion=modificarCantidad&dive=l3', { method: 'POST', body: formData })
+        .then(r => r.text())
+        .then(text => {
+            try {
+                const res = JSON.parse(text);
+                if (res.status === 'success') { window.location.reload(); }
+                else { Swal.fire({type: 'error', title: 'Atención', text: res.msg, timer: 1500, showConfirmButton: false}); }
+            } catch (e) { window.location.reload(); }
+        });
     }
 
+    // --- ELIMINAR DEL CARRITO ---
     function quitarProducto(idDetalle) {
         const formData = new FormData();
         formData.append('idDetalle', idDetalle);
 
-        fetch('?controlador=carrito&accion=eliminarDelCarrito&dive=l3', {
-                method: 'POST',
-                body: formData
-            })
-            .then(r => r.text())
-            .then(text => {
-                try {
-                    const res = JSON.parse(text);
-                    if (res.status === 'success') {
-                        idDetalleSeleccionado = null;
-                        $("#idForm").load(location.href + " #idForm > *");
-                    }
-                } catch (e) {
-                    console.error("Error de PHP al eliminar:", text);
-                }
-            });
+        fetch('?controlador=carrito&accion=eliminarDelCarrito&dive=l3', { method: 'POST', body: formData })
+        .then(r => r.text())
+        .then(text => {
+            try {
+                const res = JSON.parse(text);
+                if (res.status === 'success') { window.location.reload(); }
+                else { window.location.reload(); } // Forzamos recarga si hay error lógico
+            } catch (e) { window.location.reload(); } // Si PHP falla, recargamos
+        });
     }
 
+    // --- DEJAR EN ESPERA ---
+    function dejarEnEspera() {
+        Swal.fire({
+            title: '¿Dejar en espera?',
+            text: 'El carrito se guardará en "Carritos Abiertos" y se iniciará uno nuevo.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#f59e0b',
+            cancelButtonColor: '#475569',
+            confirmButtonText: 'Sí, guardar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const formData = new FormData();
+                Swal.fire({ title: 'Guardando...', allowOutsideClick: false, onBeforeOpen: () => { Swal.showLoading(); } });
+
+                fetch('?controlador=carrito&accion=dejarEnEspera&dive=l3', { method: 'POST', body: formData })
+                .then(r => r.text())
+                .then(text => {
+                    // Recargamos de una vez, sin importar si el JSON falló o no
+                    window.location.href = '?controlador=carrito&accion=inicio&dive=l3';
+                })
+                .catch(() => {
+                    window.location.href = '?controlador=carrito&accion=inicio&dive=l3';
+                });
+            }
+        });
+    }
+
+    // --- ATAJOS DE TECLADO (+ y -) ---
     document.addEventListener('keydown', function(e) {
         if (document.activeElement === inputBuscador) return;
         if (e.key === '+' || e.key === 'Add') {
             e.preventDefault();
-            if (idDetalleSeleccionado) {
-                modificarCantidad(idDetalleSeleccionado, 1);
-            }
+            if (idDetalleSeleccionado) { modificarCantidad(idDetalleSeleccionado, 1); }
         }
         if (e.key === '-' || e.key === 'Subtract') {
             e.preventDefault();
-            if (idDetalleSeleccionado) {
-                modificarCantidad(idDetalleSeleccionado, -1);
-            }
+            if (idDetalleSeleccionado) { modificarCantidad(idDetalleSeleccionado, -1); }
         }
     });
 
-    // --- COBRAR (VERSIÓN BLINDADA) ---
+    // --- COBRAR ---
     function abrirModalCobro() {
-        // Leemos el total directamente del DOM usando el atributo data-total que pusimos en el HTML
         const totalVenta = Math.round(parseFloat(document.getElementById('txt-total').getAttribute('data-total')) || 0);
 
         if (totalVenta <= 0) {
-            Swal.fire({
-                type: 'error',
-                title: 'Carrito vacío',
-                text: 'Agrega productos antes de cobrar.'
-            });
+            Swal.fire({ type: 'error', title: 'Carrito vacío', text: 'Agrega productos antes de cobrar.' });
             return;
         }
 
@@ -446,14 +317,9 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
                 <form id="formCobro" class="swal-premium-form">
                     <div class="mb-3">
                         <label>Método de Pago *</label>
-                                        <form id="formCobro" class="swal-premium-form">
-                    <div class="mb-3">
-                        <label>Método de Pago *</label>
                         <select id="cobro-modopago" class="form-select" onchange="cambiarMetodoPago(this.value, ${totalVenta})">
                             ${modopagosOptions}
                         </select>
-                    </div>
-                    
                     </div>
                     
                     <div id="seccion-efectivo">
@@ -499,38 +365,18 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
 
                 const data = new FormData();
                 data.append('modopago', modopago);
-                if (modopago == '1') {
-                    data.append('pagacon', pagacon);
-                } else if (modopago == '2') {
-                    data.append('pagacon', abono);
-                    data.append('medio_abono', medioAbono);
-                } else {
-                    data.append('pagacon', totalVenta);
-                }
+                if (modopago == '1') { data.append('pagacon', pagacon); } 
+                else if (modopago == '2') { data.append('pagacon', abono); data.append('medio_abono', medioAbono); } 
+                else { data.append('pagacon', totalVenta); }
 
-                return fetch('?controlador=carrito&accion=cobrarVenta&dive=l3', {
-                    method: 'POST',
-                    body: data
-                }).then(r => r.json());
+                return fetch('?controlador=carrito&accion=cobrarVenta&dive=l3', { method: 'POST', body: data }).then(r => r.json());
             }
         }).then(res => {
             if (res.value && res.value.status === 'success') {
-                Swal.fire({
-                        type: 'success',
-                        title: '¡Venta Exitosa!',
-                        text: `Venta #${res.value.idVenta} registrada.`,
-                        timer: 2000,
-                        showConfirmButton: false
-                    })
-                    .then(() => {
-                        $("#idForm").load(location.href + " #idForm > *");
-                    });
+                Swal.fire({ type: 'success', title: '¡Venta Exitosa!', text: `Venta #${res.value.idVenta} registrada.`, timer: 2000, showConfirmButton: false })
+                .then(() => { window.location.href = '?controlador=carrito&accion=inicio&dive=l3'; });
             } else if (res.value) {
-                Swal.fire({
-                    type: 'error',
-                    title: 'Error',
-                    text: res.value.msg
-                });
+                Swal.fire({ type: 'error', title: 'Error', text: res.value.msg });
             }
         });
     }
@@ -538,23 +384,13 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
     function cambiarMetodoPago(metodo, total) {
         const seccionEfectivo = document.getElementById('seccion-efectivo');
         const seccionCredito = document.getElementById('seccion-credito');
-
-        // Los IDs según tu base de datos: 1=Efectivo, 2=Crédito. 
-        // Los demás (3 al 8) son transferencias/tarjetas.
-
         if (metodo == '1') {
-            seccionEfectivo.style.display = 'block';
-            seccionCredito.style.display = 'none';
-            setTimeout(() => {
-                document.getElementById('cobro-pagacon').select();
-            }, 100);
+            seccionEfectivo.style.display = 'block'; seccionCredito.style.display = 'none';
+            setTimeout(() => { document.getElementById('cobro-pagacon').select(); }, 100);
         } else if (metodo == '2') {
-            seccionEfectivo.style.display = 'none';
-            seccionCredito.style.display = 'block';
+            seccionEfectivo.style.display = 'none'; seccionCredito.style.display = 'block';
         } else {
-            // Para cualquier otro método (Nequi, Daviplata, Tarjeta, etc.)
-            seccionEfectivo.style.display = 'none';
-            seccionCredito.style.display = 'none';
+            seccionEfectivo.style.display = 'none'; seccionCredito.style.display = 'none';
         }
     }
 
@@ -572,63 +408,7 @@ if (!isset($_SESSION['usuario']['idUsuario'])) {
 
     function validarAbono(abono) {
         const divMedioAbono = document.getElementById('div-medio-abono');
-        if (parseFloat(abono) > 0) {
-            divMedioAbono.style.display = 'block';
-        } else {
-            divMedioAbono.style.display = 'none';
-        }
-    }
-    // --- DEJAR CARRITO EN ESPERA ---
-    function dejarEnEspera() {
-        Swal.fire({
-            title: '¿Dejar en espera?',
-            text: 'El carrito se guardará en "Carritos Abiertos" y se iniciará uno nuevo para el siguiente cliente.',
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#f59e0b',
-            cancelButtonColor: '#475569',
-            confirmButtonText: 'Sí, guardar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                const formData = new FormData();
-                // No necesitamos mandar el ID, el controlador lo busca por sesión
-
-                Swal.fire({
-                    title: 'Guardando...',
-                    allowOutsideClick: false,
-                    onBeforeOpen: () => {
-                        Swal.showLoading();
-                    }
-                });
-
-                fetch('?controlador=carrito&accion=dejarEnEspera&dive=l3', {
-                        method: 'POST',
-                        body: formData
-                    })
-                    .then(r => r.json())
-                    .then(res => {
-                        if (res.status === 'success') {
-                            Swal.fire({
-                                    type: 'success',
-                                    title: '¡Guardado!',
-                                    text: res.msg,
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                })
-                                .then(() => {
-                                    // Recargamos el POS. Como el carrito quedó en NULL, el controlador creará uno nuevo vacío automáticamente.
-                                    $("#idForm").load(location.href + " #idForm > *");
-                                });
-                        } else {
-                            Swal.fire({
-                                type: 'error',
-                                title: 'Error',
-                                text: res.msg
-                            });
-                        }
-                    });
-            }
-        });
+        if (parseFloat(abono) > 0) { divMedioAbono.style.display = 'block'; } 
+        else { divMedioAbono.style.display = 'none'; }
     }
 </script>

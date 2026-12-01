@@ -28,26 +28,31 @@ class Carrito
     {
         $conexionBD = BD::crearInstancia();
 
-        // Primero verificamos si hay stock suficiente en la vista v_stock
+        // 1. Verificar stock disponible
         $sqlStock = $conexionBD->prepare("SELECT stock_disponible FROM v_stock WHERE idProducto = ? AND idSede = (SELECT idSede FROM carrito WHERE idCarrito = ?)");
         $sqlStock->execute([$idProducto, $idCarrito]);
         $stock = $sqlStock->fetch();
 
         if (!$stock || $stock['stock_disponible'] < $cantidad) {
-            return false; // No hay stock suficiente
+            return false;
         }
 
-        // Buscamos si el producto ya está en el carrito
+        // 2. Buscar si el producto ya está en el carrito
         $sql = $conexionBD->prepare("SELECT * FROM detallecarrito WHERE idCarrito = ? AND idProducto = ?");
         $sql->execute(array($idCarrito, $idProducto));
         $existe = $sql->fetch();
 
         if ($existe) {
+            // Si ya existe, sumamos la cantidad y actualizamos el subtotal
             $nuevaCantidad = $existe['cantidad'] + $cantidad;
             $sql = $conexionBD->prepare("UPDATE detallecarrito SET cantidad = ?, subtotal = cantidad * valor WHERE idDetalle = ?");
             $sql->execute(array($nuevaCantidad, $existe['idDetalle']));
+
+            // ACTUALIZAMOS LA RESERVA EN EL LOTE (Aquí estaba el error)
+            $sqlReserva = $conexionBD->prepare("UPDATE lote SET cantidad_reservada = cantidad_reservada + ? WHERE idLote = ?");
+            $sqlReserva->execute([$cantidad, $existe['idLote']]);
         } else {
-            // Si es nuevo, buscamos el LOTE MÁS PRÓXIMO A VENCER (FIFO) con stock disponible
+            // Si es nuevo, buscamos el LOTE MÁS PRÓXIMO A VENCER (FIFO)
             $sqlLote = $conexionBD->prepare("
                 SELECT idLote, cantidad_actual, cantidad_reservada, valorVenta 
                 FROM lote l
@@ -60,7 +65,6 @@ class Carrito
             $lote = $sqlLote->fetch();
 
             if ($lote) {
-                // Insertamos en el detalle con el ID del lote encontrado
                 $subtotal = $cantidad * $lote['valorVenta'];
                 $sql = $conexionBD->prepare("
                     INSERT INTO detallecarrito (idCarrito, idProducto, idLote, cantidad, valor, subtotal, agregado_por) 
@@ -68,11 +72,11 @@ class Carrito
                 ");
                 $sql->execute([$idCarrito, $idProducto, $lote['idLote'], $cantidad, $lote['valorVenta'], $subtotal, $idUsuario]);
 
-                // RESERVAMOS EL STOCK en el lote para que nadie más lo tome
+                // RESERVAMOS EL STOCK en el lote
                 $sqlReserva = $conexionBD->prepare("UPDATE lote SET cantidad_reservada = cantidad_reservada + ? WHERE idLote = ?");
                 $sqlReserva->execute([$cantidad, $lote['idLote']]);
             } else {
-                return false; // No hay ningún lote con stock suficiente
+                return false; // No hay lote con stock suficiente
             }
         }
 
@@ -284,18 +288,30 @@ class Carrito
         return $sql->fetchAll();
     }
     // Listar todos los carritos abiertos de la sede (para retomarlos o anularlos)
-    public function consultarCarritosAbiertos($idSede)
+    // Listar todos los carritos abiertos de la sede (para retomarlos o anularlos)
+    public function consultarCarritosAbiertos($idSede, $idUsuarioActual = null)
     {
         $conexionBD = BD::crearInstancia();
+
+        // Buscamos los carritos que no le pertenecen a nadie (en espera) o a otros
+        $where = "c.idSede = ? AND c.estado = 'ABIERTO' AND c.total > 0";
+        $params = [$idSede];
+
+        if ($idUsuarioActual !== null) {
+            $where .= " AND (c.usuario_apertura IS NULL OR c.usuario_apertura != ?)";
+            $params[] = $idUsuarioActual;
+        }
+
         $sql = $conexionBD->prepare("
-            SELECT c.*, cl.nombre AS cliente, u.nombre AS vendedor
+            SELECT c.*, cl.nombre AS cliente, 
+                   COALESCE(u.nombre, 'En espera') AS vendedor
             FROM carrito c
             INNER JOIN cliente cl ON cl.idCliente = c.idCliente
-            INNER JOIN usuario u ON u.idUsuario = c.usuario_apertura
-            WHERE c.idSede = ? AND c.estado = 'ABIERTO' AND c.total > 0
+            LEFT JOIN usuario u ON u.idUsuario = c.usuario_apertura
+            WHERE $where
             ORDER BY c.fecha_apertura DESC
         ");
-        $sql->execute([$idSede]);
+        $sql->execute($params);
         return $sql->fetchAll();
     }
 
@@ -333,11 +349,37 @@ class Carrito
             return false;
         }
     }
-        // Dejar el carrito en espera (liberarlo del vendedor actual)
-    public function dejarEnEspera($idCarrito) {
+    // Dejar el carrito en espera (liberarlo del vendedor actual)
+    public function dejarEnEspera($idCarrito)
+    {
         $conexionBD = BD::crearInstancia();
         // Al poner el usuario en NULL, el vendedor actual ya no lo tendrá como "su carrito abierto"
         $sql = $conexionBD->prepare("UPDATE carrito SET usuario_apertura = NULL WHERE idCarrito = ?");
         return $sql->execute([$idCarrito]);
+    }
+    // Vaciar un carrito (útil cuando se retoma otro)
+    public function vaciarCarrito($idCarrito)
+    {
+        $conexionBD = BD::crearInstancia();
+
+        // Liberar stock reservado
+        $sqlDet = $conexionBD->prepare("SELECT idLote, cantidad FROM detallecarrito WHERE idCarrito = ?");
+        $sqlDet->execute([$idCarrito]);
+        $detalles = $sqlDet->fetchAll();
+
+        foreach ($detalles as $det) {
+            if ($det['idLote']) {
+                $sqlReserva = $conexionBD->prepare("UPDATE lote SET cantidad_reservada = GREATEST(0, cantidad_reservada - ?) WHERE idLote = ?");
+                $sqlReserva->execute([$det['cantidad'], $det['idLote']]);
+            }
+        }
+
+        // Eliminar detalles
+        $sqlDel = $conexionBD->prepare("DELETE FROM detallecarrito WHERE idCarrito = ?");
+        $sqlDel->execute([$idCarrito]);
+
+        // Poner totales en 0
+        $sqlUpdate = $conexionBD->prepare("UPDATE carrito SET subtotal = 0, total = 0 WHERE idCarrito = ?");
+        $sqlUpdate->execute([$idCarrito]);
     }
 }

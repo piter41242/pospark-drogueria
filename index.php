@@ -37,7 +37,7 @@
 
                 <div class="input-group-custom">
                     <i class="bi bi-person-fill"></i>
-                    <input type="text" id="usuario" name="usuario" placeholder="Usuario" required autocomplete="off">
+                    <input type="text" id="usuario" name="usuario" placeholder="Usuario" required autocomplete="off" autofocus>
                 </div>
 
                 <div class="input-group-custom">
@@ -57,7 +57,13 @@
     <script src="Resources/sweetalert/js/sweetalert2.all.min.js"></script>
     <script src="Resources/js/jquery-latest.js"></script>
     <script>
-        window.onload = alert1();
+        window.onload = function() {
+            // 1. Ponemos el foco en el input de usuario automáticamente
+            document.getElementById('usuario').focus();
+            
+            // 2. Llamamos a la función de alertas (que ya tenías)
+            alert1();
+        };
         window.addEventListener('pageshow', function(event) {
             if (event.persisted) {
                 window.location.reload();

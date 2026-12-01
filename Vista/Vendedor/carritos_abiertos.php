@@ -69,11 +69,11 @@ if (!isset($_SESSION['usuario']['idUsuario'])) { header("Location:../../index.ph
 </div>
 
 <script>
-    function retomarCarrito(idCarrito) {
+        function retomarCarrito(idCarrito) {
         Swal.fire({
             title: '¿Retomar esta venta?',
-            html: 'Se cargarán los productos de este carrito en tu POS actual. Si tienes productos en tu carrito actual, se perderán.',
-            icon: 'question',
+            html: 'Se cargarán los productos de este carrito en tu POS actual. <b>Si tienes productos en tu carrito actual, se perderán.</b>',
+            icon: 'warning', // Cambiado a warning para que el usuario sepa que perderá su carrito actual
             showCancelButton: true,
             confirmButtonColor: '#10b981',
             cancelButtonColor: '#475569',
@@ -81,12 +81,12 @@ if (!isset($_SESSION['usuario']['idUsuario'])) { header("Location:../../index.ph
             cancelButtonText: 'Cancelar'
         }).then((result) => {
             if (result.isConfirmed) {
-                // Aquí iría la lógica para asignar el carrito al usuario actual y redirigir al POS
+                // Redirigimos al controlador
                 window.location.href = `?controlador=carrito&accion=retomar&idCarrito=${idCarrito}&dive=l3`;
             }
         });
     }
-
+    
     function anularCarrito(idCarrito) {
         Swal.fire({
             title: '¿Anular carrito?',
