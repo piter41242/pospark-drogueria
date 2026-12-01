@@ -15,12 +15,12 @@ class ControladorCarrito
     {
         $this->modeloCarrito = new Carrito();
     }
-
     public function inicio()
     {
         $idSede = $_SESSION['usuario']['idSede'];
         $idUsuario = $_SESSION['usuario']['idUsuario'];
 
+        // Buscamos el último carrito ABIERTO de este usuario
         $carrito = $this->modeloCarrito->buscarCarritoAbierto($idUsuario, $idSede);
 
         if (!$carrito) {
@@ -34,14 +34,13 @@ class ControladorCarrito
         $productos = $this->modeloCarrito->obtenerProductos($idCarrito);
         $modopagos = $this->modeloCarrito->consultarMetodosPago();
 
-        // NUEVO: Pasamos los carritos abiertos para mostrar el badge
-        $carritosAbiertos = $this->modeloCarrito->consultarCarritosAbiertos($idSede);
+        // Ocultamos el carrito actual de la lista de abiertos
+        $carritosAbiertos = $this->modeloCarrito->consultarCarritosAbiertos($idSede, $idUsuario);
 
         $idCarritoActual = $idCarrito;
 
         include_once(__DIR__ . "/../Vista/Vendedor/pos.php");
     }
-
 
     public function agregarAlCarrito()
     {
@@ -69,6 +68,7 @@ class ControladorCarrito
     public function eliminarDelCarrito()
     {
         header('Content-Type: application/json');
+        error_reporting(0); // <-- ESTO ES VITAL PARA QUE NO SALGA ERROR DEL SERVIDOR
         $idDetalle = $_POST['idDetalle'] ?? 0;
         $idUsuario = $_SESSION['usuario']['idUsuario'];
         $idSede = $_SESSION['usuario']['idSede'];
@@ -81,6 +81,29 @@ class ControladorCarrito
             exit();
         }
         echo json_encode(['status' => 'error']);
+        exit();
+    }
+
+    public function dejarEnEspera()
+    {
+        header('Content-Type: application/json');
+        error_reporting(0);
+
+        $idUsuario = $_SESSION['usuario']['idUsuario'];
+        $idSede = $_SESSION['usuario']['idSede'];
+
+        $carrito = $this->modeloCarrito->buscarCarritoAbierto($idUsuario, $idSede);
+
+        if ($carrito) {
+            if ($this->modeloCarrito->dejarEnEspera($carrito['idCarrito'])) {
+                echo json_encode(['status' => 'success', 'msg' => 'Carrito guardado en espera correctamente.']);
+                exit();
+            } else {
+                echo json_encode(['status' => 'error', 'msg' => 'No se pudo guardar el carrito.']);
+                exit();
+            }
+        }
+        echo json_encode(['status' => 'error', 'msg' => 'No hay carrito activo.']);
         exit();
     }
     public function modificarCantidad()
@@ -139,9 +162,10 @@ class ControladorCarrito
     public function abiertos()
     {
         $idSede = $_SESSION['usuario']['idSede'];
+        $idUsuario = $_SESSION['usuario']['idUsuario'];
 
-        // Buscamos los carritos abiertos (excluyendo el actual del vendedor si lo tiene)
-        $carritos = $this->modeloCarrito->consultarCarritosAbiertos($idSede);
+        // Pasamos el idUsuario para que no muestre el carrito que está usando en el POS actual
+        $carritos = $this->modeloCarrito->consultarCarritosAbiertos($idSede, $idUsuario);
 
         include_once(__DIR__ . "/../Vista/Vendedor/carritos_abiertos.php");
     }
@@ -174,45 +198,23 @@ class ControladorCarrito
         $idSede = $_SESSION['usuario']['idSede'];
 
         if ($idCarrito > 0) {
-            // 1. Verificamos si el vendedor ya tiene un carrito abierto
+            // 1. Buscamos si el vendedor ya tiene un carrito abierto en su pantalla
             $carritoActual = $this->modeloCarrito->buscarCarritoAbierto($idUsuario, $idSede);
 
-            // Si tiene uno abierto, lo anulamos para que no queden dos carritos a su nombre
+            // 2. Si tiene uno abierto y es distinto, lo anulamos
             if ($carritoActual && $carritoActual['idCarrito'] != $idCarrito) {
                 $this->modeloCarrito->anularCarrito($carritoActual['idCarrito']);
             }
 
-            // 2. Reasignamos el carrito seleccionado al usuario actual
+            // 3. Asignamos el nuevo carrito
             $conexionBD = BD::crearInstancia();
-            $sql = $conexionBD->prepare("UPDATE carrito SET usuario_apertura = ?, usuario_cierre = NULL WHERE idCarrito = ?");
+            $sql = $conexionBD->prepare("UPDATE carrito SET usuario_apertura = ? WHERE idCarrito = ?");
             $sql->execute([$idUsuario, $idCarrito]);
 
-            // Redirigimos al POS
+            // 4. Redirigimos (forzando la recarga de la página completa)
             header("Location:?controlador=carrito&accion=inicio&dive=l3");
             exit();
         }
         header("Location:?controlador=carrito&accion=abiertos&dive=l4");
-    }
-    public function dejarEnEspera()
-    {
-        header('Content-Type: application/json');
-        error_reporting(0);
-
-        $idUsuario = $_SESSION['usuario']['idUsuario'];
-        $idSede = $_SESSION['usuario']['idSede'];
-
-        $carrito = $this->modeloCarrito->buscarCarritoAbierto($idUsuario, $idSede);
-
-        if ($carrito) {
-            if ($this->modeloCarrito->dejarEnEspera($carrito['idCarrito'])) {
-                echo json_encode(['status' => 'success', 'msg' => 'Carrito guardado en espera correctamente.']);
-                exit();
-            } else {
-                echo json_encode(['status' => 'error', 'msg' => 'No se pudo guardar el carrito.']);
-                exit();
-            }
-        }
-        echo json_encode(['status' => 'error', 'msg' => 'No hay carrito activo.']);
-        exit();
     }
 }
